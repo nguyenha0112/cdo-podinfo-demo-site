@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CDO-02 Self-Heal Demo App</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="hero">
+      <nav>
+        <span class="brand">CDO-02</span>
+        <a href="#links">Links</a>
+        <a href="#mapping">Mapping</a>
+        <a href="#demo">Demo</a>
+        <a href="#ai-handoff">AI Handoff</a>
+      </nav>
+      <section class="hero-content">
+        <p class="eyebrow">Task Force 3 Self-Heal Engine</p>
+        <h1>Public Kubernetes App for CDO-AI Integration</h1>
+        <p>
+          CDO-02 uses the public <strong>podinfo</strong> microservice as the real sandbox workload for
+          Kubernetes restart, health, readiness, metrics, and AI verify evidence.
+        </p>
+        <div class="cta-row">
+          <a class="button primary" href="https://github.com/stefanprodan/podinfo">View Podinfo Source</a>
+          <a class="button" href="https://hub.docker.com/r/stefanprodan/podinfo">View Docker Image</a>
+        </div>
+      </section>
+    </header>
+
+    <main>
+      <section id="why" class="section">
+        <h2>Why Podinfo?</h2>
+        <div class="grid three">
+          <article>
+            <h3>Real Public App</h3>
+            <p>Podinfo is a public Kubernetes demo microservice, not a temporary echo container.</p>
+          </article>
+          <article>
+            <h3>Observable</h3>
+            <p>It exposes health, readiness, and Prometheus metrics endpoints for detect and verify evidence.</p>
+          </article>
+          <article>
+            <h3>Kubernetes-Native</h3>
+            <p>It supports rollout restart, probes, service routing, and metrics collection in EKS sandbox.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="links" class="section split">
+        <div>
+          <h2>Public Links</h2>
+          <p>These are the external references AI team can inspect directly.</p>
+        </div>
+        <div class="panel">
+          <dl>
+            <dt>GitHub</dt>
+            <dd><a href="https://github.com/stefanprodan/podinfo">https://github.com/stefanprodan/podinfo</a></dd>
+            <dt>Docker Hub</dt>
+            <dd><a href="https://hub.docker.com/r/stefanprodan/podinfo">https://hub.docker.com/r/stefanprodan/podinfo</a></dd>
+            <dt>Image Used by CDO</dt>
+            <dd><code>ghcr.io/stefanprodan/podinfo:6.14.0</code></dd>
+          </dl>
+        </div>
+      </section>
+
+      <section id="mapping" class="section">
+        <h2>CDO Topology Mapping</h2>
+        <p>
+          AI should return action targets by <code>namespace</code> and <code>deployment</code>. CDO validates
+          tenant isolation and executes the Kubernetes action only after the safety gate passes.
+        </p>
+        <pre><code>checkout-svc -> tenant-a -> deployment/cdo-sample-api -> container/podinfo</code></pre>
+        <table>
+          <thead>
+            <tr>
+              <th>Topology Service</th>
+              <th>Kubernetes Namespace</th>
+              <th>Deployment</th>
+              <th>Container</th>
+              <th>Purpose</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>checkout-svc</td>
+              <td>tenant-a</td>
+              <td>cdo-sample-api</td>
+              <td>podinfo</td>
+              <td>Primary live restart demo</td>
+            </tr>
+            <tr>
+              <td>catalog-svc</td>
+              <td>tenant-b</td>
+              <td>catalog-svc</td>
+              <td>app</td>
+              <td>Cross-tenant deny candidate</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="demo" class="section split">
+        <div>
+          <h2>Live Demo Commands</h2>
+          <p>
+            The current EKS API endpoint is private-only, so these commands must run from a VPC-reachable path
+            such as VPN, bastion, CloudShell with VPC access, or a private CI runner.
+          </p>
+        </div>
+        <pre><code>kubectl apply -f manifests/namespaces/tenant-a.yaml
+kubectl apply -f manifests/workloads/tenant-a-sample-app.yaml
+kubectl rollout status deployment/cdo-sample-api -n tenant-a --timeout=120s
+kubectl port-forward -n tenant-a svc/cdo-sample-api 9898:80 9797:9797
+curl http://127.0.0.1:9898/healthz
+curl http://127.0.0.1:9898/readyz
+curl http://127.0.0.1:9898/metrics
+kubectl rollout restart deployment/cdo-sample-api -n tenant-a</code></pre>
+      </section>
+
+      <section id="ai-handoff" class="section">
+        <h2>AI Team Handoff</h2>
+        <div class="handoff">
+          <p>CDO provides the topology graph and expects AI to confirm the schema.</p>
+          <ul>
+            <li>Graph file: <code>evidence/w11-ai-contract-sync/topology-graph-sample.json</code></li>
+            <li>Primary demo target: <code>checkout-svc -> tenant-a -> cdo-sample-api</code></li>
+            <li>Action target format: <code>namespace + deployment</code></li>
+            <li>Do not target <code>pod_name</code>; CDO controls Kubernetes rollout by deployment.</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
